@@ -22,11 +22,32 @@ fi
 
 mkdir -p "$OUT" "$TMP"
 
+fetch_with_retry() {
+  local url="$1"
+  local dest="$2"
+  local label="$3"
+  local attempt=1
+  while [ "$attempt" -le 6 ]; do
+    echo "Downloading $label (attempt $attempt/6)..."
+    if curl -L --fail --connect-timeout 30 --retry 3 --retry-delay 5 -o "$dest" "$url"; then
+      return 0
+    fi
+    rm -f "$dest"
+    if [ "$attempt" -lt 6 ]; then
+      local wait_for=$(( attempt * 10 ))
+      echo "Download failed; retrying in ${wait_for}s..." >&2
+      sleep "$wait_for"
+    fi
+    attempt=$((attempt + 1))
+  done
+  echo "Failed to download $label from $url" >&2
+  return 1
+}
+
 if [ "$PLATFORM" = "linux" ]; then
   URL="https://github.com/BtbN/FFmpeg-Builds/releases/latest/download/ffmpeg-master-latest-linux64-lgpl.tar.xz"
   ARCHIVE="$TMP/ffmpeg-linux.tar.xz"
-  echo "Downloading static ffmpeg (Linux x64, LGPL)..."
-  curl -L --fail --retry 3 -o "$ARCHIVE" "$URL"
+  fetch_with_retry "$URL" "$ARCHIVE" "static ffmpeg (Linux x64, LGPL)"
   rm -rf "$TMP/linux" && mkdir -p "$TMP/linux"
   tar -xJf "$ARCHIVE" -C "$TMP/linux" --strip-components=1
   FFMPEG="$(find "$TMP/linux" -maxdepth 2 -type f -name ffmpeg | head -1)"
@@ -40,8 +61,7 @@ if [ "$PLATFORM" = "linux" ]; then
 elif [ "$PLATFORM" = "windows" ]; then
   URL="https://github.com/BtbN/FFmpeg-Builds/releases/latest/download/ffmpeg-master-latest-win64-lgpl.zip"
   ARCHIVE="$TMP/ffmpeg-win.zip"
-  echo "Downloading static ffmpeg (Windows x64, LGPL)..."
-  curl -L --fail --retry 3 -o "$ARCHIVE" "$URL"
+  fetch_with_retry "$URL" "$ARCHIVE" "static ffmpeg (Windows x64, LGPL)"
   rm -rf "$TMP/win" && mkdir -p "$TMP/win"
   if command -v unzip >/dev/null 2>&1; then
     unzip -q "$ARCHIVE" -d "$TMP/win"
