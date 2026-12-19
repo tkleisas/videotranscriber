@@ -43,7 +43,14 @@ elif [ "$PLATFORM" = "windows" ]; then
   echo "Downloading static ffmpeg (Windows x64, LGPL)..."
   curl -L --fail --retry 3 -o "$ARCHIVE" "$URL"
   rm -rf "$TMP/win" && mkdir -p "$TMP/win"
-  unzip -q "$ARCHIVE" -d "$TMP/win"
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -q "$ARCHIVE" -d "$TMP/win"
+  elif command -v cygpath >/dev/null 2>&1; then
+    powershell.exe -NoProfile -Command "Expand-Archive -Force -LiteralPath '$(cygpath -w "$ARCHIVE")' -DestinationPath '$(cygpath -w "$TMP/win")'"
+  else
+    echo "unzip (or PowerShell) is required to extract $ARCHIVE" >&2
+    exit 1
+  fi
   FFMPEG="$(find "$TMP/win" -type f -name ffmpeg.exe | head -1)"
   if [ -z "$FFMPEG" ]; then
     echo "ffmpeg.exe not found in archive" >&2
