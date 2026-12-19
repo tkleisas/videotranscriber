@@ -151,10 +151,20 @@ jobs:
           fi
       - name: Build release APKs (bundled weights + slim)
         run: |
-          ./gradlew :composeApp:assembleRelease -PbundleModels=true -PappVersion=$APP_VERSION --console=plain
+          run_gradle() {
+            for attempt in 1 2 3; do
+              if ./gradlew "$@" --console=plain; then
+                return 0
+              fi
+              echo "Gradle attempt $attempt failed (possibly a transient repository error); retrying in 30s..."
+              sleep 30
+            done
+            return 1
+          }
+          run_gradle :composeApp:assembleRelease -PbundleModels=true -PappVersion=$APP_VERSION
           mkdir -p dist
           cp composeApp/build/outputs/apk/release/composeApp-release.apk "dist/VideoTranscriber-${APP_VERSION}-android-arm64-v8a.apk"
-          ./gradlew :composeApp:assembleRelease -PbundleModels=false -PappVersion=$APP_VERSION --console=plain
+          run_gradle :composeApp:assembleRelease -PbundleModels=false -PappVersion=$APP_VERSION
           cp composeApp/build/outputs/apk/release/composeApp-release.apk "dist/VideoTranscriber-${APP_VERSION}-android-arm64-v8a-slim.apk"
           ls -la dist
       - uses: actions/upload-artifact@v4

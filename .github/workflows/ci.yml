@@ -60,4 +60,12 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
       - name: Build debug APK
-        run: ./gradlew :composeApp:assembleDebug --console=plain
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew :composeApp:assembleDebug --console=plain; then
+              exit 0
+            fi
+            echo "Gradle attempt $attempt failed (possibly a transient repository error); retrying in 30s..."
+            sleep 30
+          done
+          exit 1
