@@ -153,6 +153,8 @@ kotlin {
 android {
     namespace = "com.tkleisas.videotranscriber"
     compileSdk = 36
+    // Pin the NDK so AGP strips debug symbols from libcohere_jni.so (51 MB -> ~3.8 MB).
+    ndkVersion = "27.2.12479018"
 
     defaultConfig {
         applicationId = "com.tkleisas.videotranscriber"
