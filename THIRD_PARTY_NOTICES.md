@@ -1,15 +1,17 @@
 # Third-party notices
 
 VideoTranscriber's original source code and documentation are licensed under the
-Apache License, Version 2.0 (see `LICENSE` and `NOTICE`). This file lists third-party
-components that are included in, built by, or required to run the project. Each
-component remains under its own license; nothing here changes those terms.
+GNU General Public License, version 3 (GPL-3.0; see `LICENSE` and `NOTICE`). This file
+lists third-party components that are included in, built by, or required to run the
+project. Each component remains under its own license; nothing here changes those
+terms. All listed third-party licenses are compatible with distributing the combined
+work under GPL-3.0.
 
 ## Vendored code
 
 | Component | License | Where / notes |
 |---|---|---|
-| **speech-core** and **speech-stt** (from the Athina / LocalSpeechRecognition project, by the same author) | Apache-2.0 | Vendored under `speech/core` and `speech/stt`; `speech/stt` is extended here with word/segment timestamps and Silero VAD JNI bindings |
+| **speech-core** and **speech-stt** (originally written by the same author for the Athina / LocalSpeechRecognition project) | GPL-3.0 as part of this repository (originally Apache-2.0) | Vendored under `speech/core` and `speech/stt`; `speech/stt` is extended here with word/segment timestamps and Silero VAD JNI bindings |
 
 ## Build-time source (not committed)
 

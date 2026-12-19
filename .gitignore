@@ -17,6 +17,8 @@ resources/common/models/
 
 # Bundled media tools downloaded for release packages
 resources/common/bin/
+# License texts copied into app resources at build time
+resources/common/legal/
 
 # IDE
 .idea/

@@ -1,14 +1,23 @@
 VideoTranscriber
-Copyright 2026 Tasos Kleisas
+Copyright (C) 2026 Tasos Kleisas
 
-This repository is licensed under the Apache License, Version 2.0 (see LICENSE).
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, version 3 of the License.
 
-It includes or builds against third-party open-source software, including
-transcribe.cpp, ggml, Kotlin, Compose Multiplatform, Material 3, AndroidX, and
-kotlinx.coroutines. See THIRD_PARTY_NOTICES.md for attribution and license details.
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
-Model weights and third-party engine sources are not committed to this repository;
-their own licenses and terms apply (see THIRD_PARTY_NOTICES.md and README.md).
-Release packages may bundle the model weights (Cohere Transcribe 2 Nano,
-Apache-2.0; Silero VAD v6.2, MIT) and a static FFmpeg build (LGPL) for ready-to-run
-installation.
+You should have received a copy of the GNU General Public License along with
+this program. If not, see <https://www.gnu.org/licenses/>.
+
+The full license text is in LICENSE. The speech-core and speech-stt libraries
+under speech/ were originally developed by the same author for the Athina
+project and are redistributed here under GPL-3.0.
+
+Third-party components (transcribe.cpp, ggml, Kotlin, Compose Multiplatform,
+Material 3, AndroidX, kotlinx.coroutines) and model weights keep their own
+licenses; see THIRD_PARTY_NOTICES.md. Release packages may bundle the model
+weights (Cohere Transcribe 2 Nano, Apache-2.0; Silero VAD v6.2, MIT) and a
+static FFmpeg build (LGPL) for ready-to-run installation.

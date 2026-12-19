@@ -329,6 +329,8 @@ and into the Android APK as `libcohere_jni.so` (`arm64-v8a`), and loaded automat
 
 ## License
 
-Original code and documentation are Apache-2.0 — see `LICENSE` and `NOTICE`.
-Third-party components, model weights and bundled tools keep their own licenses; see
-`THIRD_PARTY_NOTICES.md`.
+VideoTranscriber is free software licensed under the **GNU General Public License
+v3.0 (GPL-3.0)** — see `LICENSE` and `NOTICE`. The vendored `speech-core`/`speech-stt`
+libraries were written by the same author and are distributed here under GPL-3.0.
+Third-party components, model weights and bundled tools keep their own licenses
+(MIT, Apache-2.0, LGPL — all GPL-3.0 compatible); see `THIRD_PARTY_NOTICES.md`.

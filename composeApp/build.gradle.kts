@@ -49,9 +49,12 @@ run {
 // `-PbundleModels=true` copies the model weights from ./models into the desktop
 // app resources (resources/common/models) so packaged builds run out of the box.
 // Without the flag the synced copy is removed so packages stay lean.
+val legalFiles = listOf("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md")
+
 val syncBundledDesktopModels = tasks.register("syncBundledDesktopModels") {
     val modelsDir = rootProject.file("models")
     val target = rootProject.file("resources/common/models")
+    val legalTarget = rootProject.file("resources/common/legal")
     val bundle = bundleModels
     inputs.property("bundleModels", bundle)
     doLast {
@@ -68,6 +71,12 @@ val syncBundledDesktopModels = tasks.register("syncBundledDesktopModels") {
                 target.mkdirs()
                 vad.copyTo(File(target, "silero-vad-v6.2-F32.gguf"), overwrite = true)
             }
+        }
+        legalTarget.deleteRecursively()
+        legalTarget.mkdirs()
+        for (name in legalFiles) {
+            val src = rootProject.file(name)
+            if (src.isFile) src.copyTo(File(legalTarget, name), overwrite = true)
         }
     }
 }
@@ -88,6 +97,13 @@ val syncBundledAndroidModels = tasks.register("syncBundledAndroidModels") {
             val vad = File(modelsDir, "silero-vad-v6.2-F32.gguf")
             if (cohere.isFile) cohere.copyTo(File(outModels, "cohere-nano-Q8_0.gguf"), overwrite = true)
             if (vad.isFile) vad.copyTo(File(outModels, "silero-vad-v6.2-F32.gguf"), overwrite = true)
+        }
+        val legalOut = File(bundledAssetsDir, "legal")
+        legalOut.deleteRecursively()
+        legalOut.mkdirs()
+        for (name in legalFiles) {
+            val src = rootProject.file(name)
+            if (src.isFile) src.copyTo(File(legalOut, name), overwrite = true)
         }
     }
 }

@@ -77,6 +77,8 @@ distributions {
             }
             val license = rootProject.file("LICENSE")
             if (license.isFile) from(license) { into("") }
+            val notice = rootProject.file("NOTICE")
+            if (notice.isFile) from(notice) { into("") }
             val notices = rootProject.file("THIRD_PARTY_NOTICES.md")
             if (notices.isFile) from(notices) { into("") }
         }

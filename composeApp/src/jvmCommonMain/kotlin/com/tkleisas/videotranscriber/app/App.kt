@@ -578,9 +578,11 @@ private fun Footer() {
     val cs = MaterialTheme.colorScheme
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Text(
-            "Everything runs on this device. Cohere Transcribe 2 Nano (Apache-2.0) · Silero VAD (MIT) · transcribe.cpp (MIT)",
+            "Runs fully on this device · VideoTranscriber is free software under GPL-3.0 · " +
+                "Cohere Transcribe 2 Nano (Apache-2.0) · Silero VAD (MIT) · transcribe.cpp (MIT)",
             fontSize = 11.sp,
             color = cs.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         Text(
             "VideoTranscriber ${BuildInfo.version}" + if (BuildInfo.shortHash.isNotBlank()) " (${BuildInfo.shortHash})" else "",
