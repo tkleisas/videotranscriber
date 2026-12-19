@@ -1,0 +1,180 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  APP_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew speech/stt/scripts/build-native.sh scripts/*.sh
+      - run: ./gradlew :libs:speech-core:desktopTest :libs:speech-stt:desktopTest :core:desktopTest --console=plain
+
+  linux:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fakeroot dpkg-dev
+          chmod +x gradlew speech/stt/scripts/build-native.sh scripts/*.sh
+      - name: Fetch models and bundled ffmpeg
+        run: |
+          ./scripts/fetch-models.sh
+          ./scripts/fetch-ffmpeg.sh linux
+      - name: Build CLI distribution, portable app image and .deb (with bundled weights)
+        run: ./gradlew :cli:installDist :composeApp:createDistributable :composeApp:packageDeb -PbundleModels=true -PappVersion=$APP_VERSION --console=plain
+      - name: Collect Linux artifacts
+        run: |
+          mkdir -p dist
+          tar -C cli/build/install -czf "dist/videotranscriber-${APP_VERSION}-linux-x64-cli.tar.gz" videotranscriber
+          tar -C composeApp/build/compose/binaries/main/app -czf "dist/VideoTranscriber-${APP_VERSION}-linux-x64.tar.gz" VideoTranscriber
+          cp composeApp/build/compose/binaries/main/deb/*.deb "dist/VideoTranscriber-${APP_VERSION}-linux-amd64.deb"
+          cp LICENSE NOTICE THIRD_PARTY_NOTICES.md dist/
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*
+          if-no-files-found: error
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Fetch models and bundled ffmpeg
+        shell: bash
+        run: |
+          bash scripts/fetch-models.sh
+          bash scripts/fetch-ffmpeg.sh windows
+      - name: Build CLI distribution and portable app image (with bundled weights)
+        shell: bash
+        run: ./gradlew :cli:installDist :composeApp:createDistributable -PbundleModels=true -PappVersion=$APP_VERSION --console=plain
+      - name: Build MSI (best effort)
+        shell: bash
+        continue-on-error: true
+        run: ./gradlew :composeApp:packageMsi -PbundleModels=true -PappVersion=$APP_VERSION --console=plain
+      - name: Collect Windows artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path cli/build/install/videotranscriber -DestinationPath "dist/videotranscriber-$env:APP_VERSION-windows-x64-cli.zip" -Force
+          Compress-Archive -Path composeApp/build/compose/binaries/main/app/VideoTranscriber -DestinationPath "dist/VideoTranscriber-$env:APP_VERSION-windows-x64.zip" -Force
+          $msi = Get-ChildItem -Path composeApp/build/compose/binaries/main/msi -Filter *.msi -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($msi) { Copy-Item $msi.FullName "dist/VideoTranscriber-$env:APP_VERSION-windows-x64.msi" }
+          Copy-Item LICENSE, NOTICE, THIRD_PARTY_NOTICES.md dist/
+          Get-ChildItem dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*
+          if-no-files-found: error
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK packages
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          SDKMANAGER="$(find "$SDK" -path '*/bin/sdkmanager' | sort -V | tail -1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+          chmod +x gradlew speech/stt/scripts/build-native.sh scripts/*.sh
+      - name: Fetch models
+        run: ./scripts/fetch-models.sh
+      - name: Configure release signing key
+        env:
+          KEY_B64: ${{ secrets.VIDEOTRANSCRIBER_KEYSTORE_BASE64 }}
+          KEY_PASS: ${{ secrets.VIDEOTRANSCRIBER_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.VIDEOTRANSCRIBER_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.VIDEOTRANSCRIBER_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEY_B64" ]; then
+            mkdir -p ~/.videotranscriber
+            chmod 700 ~/.videotranscriber
+            printf '%s' "$KEY_B64" | base64 -d > ~/.videotranscriber/release.keystore
+            chmod 600 ~/.videotranscriber/release.keystore
+            {
+              echo "storeFile=$HOME/.videotranscriber/release.keystore"
+              echo "storePassword=$KEY_PASS"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "keyPassword=$KEY_PASSWORD"
+            } > ~/.videotranscriber/keystore.properties
+            chmod 600 ~/.videotranscriber/keystore.properties
+            echo "Using release keystore from repository secrets."
+          else
+            echo "::warning::VIDEOTRANSCRIBER_KEYSTORE_BASE64 secret is not set; falling back to a debug keystore."
+          fi
+      - name: Ensure debug signing keystore (fallback)
+        run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android \
+              -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
+              -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+      - name: Build release APKs (bundled weights + slim)
+        run: |
+          ./gradlew :composeApp:assembleRelease -PbundleModels=true -PappVersion=$APP_VERSION --console=plain
+          mkdir -p dist
+          cp composeApp/build/outputs/apk/release/composeApp-release.apk "dist/VideoTranscriber-${APP_VERSION}-android-arm64-v8a.apk"
+          ./gradlew :composeApp:assembleRelease -PbundleModels=false -PappVersion=$APP_VERSION --console=plain
+          cp composeApp/build/outputs/apk/release/composeApp-release.apk "dist/VideoTranscriber-${APP_VERSION}-android-arm64-v8a-slim.apk"
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/*.apk
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [linux, windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: List release artifacts
+        run: ls -la dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: dist/*

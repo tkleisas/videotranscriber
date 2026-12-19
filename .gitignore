@@ -1,0 +1,27 @@
+# Gradle / Kotlin
+.gradle/
+.kotlin/
+build/
+**/build/
+local.properties
+
+# Native engine cache (transcribe.cpp checkout + static archives)
+.cache/
+
+# Model weights are large and are never committed (download with scripts/fetch-models.sh)
+models/
+resources/common/models/
+*.gguf
+*.ggml
+*.onnx
+
+# Bundled media tools downloaded for release packages
+resources/common/bin/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store

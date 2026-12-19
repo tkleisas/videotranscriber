@@ -1,0 +1,14 @@
+VideoTranscriber
+Copyright 2026 Tasos Kleisas
+
+This repository is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes or builds against third-party open-source software, including
+transcribe.cpp, ggml, Kotlin, Compose Multiplatform, Material 3, AndroidX, and
+kotlinx.coroutines. See THIRD_PARTY_NOTICES.md for attribution and license details.
+
+Model weights and third-party engine sources are not committed to this repository;
+their own licenses and terms apply (see THIRD_PARTY_NOTICES.md and README.md).
+Release packages may bundle the model weights (Cohere Transcribe 2 Nano,
+Apache-2.0; Silero VAD v6.2, MIT) and a static FFmpeg build (LGPL) for ready-to-run
+installation.
