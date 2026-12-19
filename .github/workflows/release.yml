@@ -69,6 +69,14 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+      - name: Cache Windows native build (transcribe.cpp static libs)
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/transcribe.cpp
+            .cache/windows-transcribe
+            .cache/wrapper-windows
+          key: windows-native-${{ runner.os }}-${{ hashFiles('speech/stt/scripts/build-native.ps1', 'speech/stt/native/cohere_jni.cpp', 'speech/stt/native/CMakeLists.txt') }}
       - name: Fetch models and bundled ffmpeg
         shell: bash
         run: |
@@ -100,6 +108,7 @@ jobs:
   android:
     needs: test
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -116,6 +125,16 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
           chmod +x gradlew speech/stt/scripts/build-native.sh scripts/*.sh
+      - name: Cache Android native build (transcribe.cpp static libs)
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/transcribe.cpp
+            .cache/android-transcribe-arm64-v8a
+            .cache/wrapper-android-arm64-v8a
+          key: android-native-${{ runner.os }}-${{ hashFiles('speech/stt/scripts/build-native.sh', 'speech/stt/native/cohere_jni.cpp', 'speech/stt/native/CMakeLists.txt') }}
+      - name: Build Android native library (arm64-v8a)
+        run: time bash speech/stt/scripts/build-native.sh android arm64-v8a
       - name: Fetch models
         run: ./scripts/fetch-models.sh
       - name: Configure release signing key
